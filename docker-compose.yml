@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stellar_eden
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  indexer:
+    build:
+      context: ./indexer
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/stellar_eden
+      STELLAR_RPC_URL: https://soroban-testnet.stellar.org
+      MARKETPLACE_CONTRACT_ID: ${MARKETPLACE_CONTRACT_ID:-}
+      COLLECTION_CONTRACT_ID: ${COLLECTION_CONTRACT_ID:-}
+      PORT: 4000
+    ports:
+      - "4000:4000"
+
+volumes:
+  pgdata:
